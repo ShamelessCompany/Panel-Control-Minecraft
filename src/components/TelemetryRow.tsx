@@ -12,6 +12,7 @@ export interface LiveTelemetry {
   tps: string;
   mspt: string;
   worldSize: string;
+  pingMs: number;
 }
 
 interface TelemetryRowProps {
@@ -22,16 +23,16 @@ interface TelemetryRowProps {
 
 export const TelemetryRow: React.FC<TelemetryRowProps> = ({ powerState, onlinePlayers, live }) => {
   const isOnline = powerState === 'online';
-  const cpuVal = live ? Math.round(live.cpuPercent) : isOnline ? 24 : 0;
-  const ramUsed = live ? live.ramUsedGb : isOnline ? 6.2 : 0;
-  const ramTotal = live ? live.ramTotalGb : 12.0;
+  const cpuVal = live ? Math.round(live.cpuPercent) : 0;
+  const ramUsed = live ? live.ramUsedGb : 0;
+  const ramTotal = live ? live.ramTotalGb : 0;
   const ramPct = ramTotal > 0 ? Math.min(100, (ramUsed / ramTotal) * 100).toFixed(1) : '0.0';
-  const diskUsed = live ? live.diskUsedGb : 14.8;
-  const diskTotal = live ? live.diskTotalGb : 50;
-  const diskPct = diskTotal > 0 ? Math.min(100, (diskUsed / diskTotal) * 100).toFixed(1) : '29.6';
-  const tps = live?.tps || (isOnline ? '20.0 TPS' : '0.0 TPS');
-  const mspt = live?.mspt || (isOnline ? '14.2 ms MSPT' : '—');
-  const coresLabel = live ? `${live.cpuCores} Cores ARM64` : '4 Cores Xeon';
+  const diskUsed = live ? live.diskUsedGb : 0;
+  const diskTotal = live ? live.diskTotalGb : 0;
+  const diskPct = diskTotal > 0 ? Math.min(100, (diskUsed / diskTotal) * 100).toFixed(1) : '0.0';
+  const tps = live?.tps || 'Sin medir';
+  const mspt = live?.mspt || 'Usa spark tps';
+  const coresLabel = live ? `${live.cpuCores} Cores ARM64` : 'Conectando...';
 
   const radius = 17;
   const circumference = 2 * Math.PI * radius;
@@ -152,33 +153,24 @@ export const TelemetryRow: React.FC<TelemetryRowProps> = ({ powerState, onlinePl
         </div>
       </div>
 
-      {/* 5. Red / Tráfico */}
+      {/* 5. Mundo / Latencia API */}
       <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
               <Wifi className="h-3.5 w-3.5 text-slate-400" />
-              <span>Red / Mundo</span>
+              <span>Mundo / API</span>
             </div>
-            <svg viewBox="0 0 56 16" className="h-4 w-14">
-              <polyline
-                fill="none"
-                stroke="#3B82F6"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={isOnline ? '0,12 10,8 20,11 30,5 40,9 48,4 56,7' : '0,13 56,13'}
-              />
-            </svg>
+            <span className="text-[11px] font-mono font-semibold text-emerald-600">
+              {live ? `${live.pingMs} ms` : '—'}
+            </span>
           </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-[13.5px] font-bold font-mono">
-            <span className="text-emerald-600">▲ {isOnline ? '842 KB/s' : '0 KB/s'}</span>
-            <span className="text-slate-300">•</span>
-            <span className="text-rose-500">▼ {isOnline ? '2.1 MB/s' : '0 KB/s'}</span>
+          <div className="mt-1.5 text-[15px] font-bold font-mono text-slate-900">
+            {live?.worldSize || '—'}
           </div>
         </div>
         <div className="mt-2 text-[11px] text-slate-500">
-          {live?.worldSize ? `Mundo ${live.worldSize}` : 'Ancho de banda'}, {onlinePlayers} jugadores
+          {onlinePlayers} jugadores detectados
         </div>
       </div>
     </div>

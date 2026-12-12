@@ -53,17 +53,17 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [powerState, setPowerState] = useState<PowerState>('online');
-  const [uptimeSec, setUptimeSec] = useState(18 * 3600 + 42 * 60 + 48);
+  const [uptimeSec, setUptimeSec] = useState(0);
   const [ipCopied, setIpCopied] = useState(false);
   const [selectedWorld, setSelectedWorld] = useState('Mundo Principal (Overworld)');
   const [jvmModalOpen, setJvmModalOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
 
-  const [plugins, setPlugins] = useState<PluginItem[]>(INITIAL_PLUGINS);
-  const [files, setFiles] = useState<FileEntry[]>(INITIAL_FILES);
-  const [logs, setLogs] = useState<ConsoleLine[]>(INITIAL_LOGS);
-  const [players, setPlayers] = useState<PlayerItem[]>(INITIAL_PLAYERS);
-  const [backupCount, setBackupCount] = useState(4);
+  const [plugins, setPlugins] = useState<PluginItem[]>([]);
+  const [files, setFiles] = useState<FileEntry[]>([]);
+  const [logs, setLogs] = useState<ConsoleLine[]>([]);
+  const [players, setPlayers] = useState<PlayerItem[]>([]);
+  const [backupCount, setBackupCount] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [liveTelemetry, setLiveTelemetry] = useState<LiveTelemetry | null>(null);
   const [apiConnected, setApiConnected] = useState(false);
@@ -75,7 +75,9 @@ export default function App() {
     let active = true;
     const syncLive = async () => {
       try {
+        const t0 = performance.now();
         const res = await fetch('/api/overview');
+        const pingMs = Math.round(performance.now() - t0);
         if (!res.ok) return;
         const data = await res.json();
         if (!active || !data?.ok) return;
@@ -83,19 +85,35 @@ export default function App() {
         const s = data.server || {};
         const h = data.host || {};
         setPowerState(s.running ? 'online' : 'offline');
-        const memGb = typeof s.mem === 'number' ? s.mem / 1024 ** 3 : 11.7;
+        if (s.started) {
+          const startedMs = Date.parse(String(s.started).replace(' ', 'T') + 'Z');
+          if (!Number.isNaN(startedMs)) {
+            setUptimeSec(Math.max(0, Math.floor((Date.now() - startedMs) / 1000)));
+          }
+        }
+        const memGb = typeof s.mem === 'number' ? s.mem / 1024 ** 3 : 0;
         const totalRam = parseFloat(String(h.mem_total || '23.4')) || 23.4;
+
+        let diskUsedGb = 10.0;
+        let diskTotalGb = 144;
+        if (typeof h.disk_json === 'string') {
+          const um = h.disk_json.match(/'used':\s*'([\d.]+)GB'/);
+          const tm = h.disk_json.match(/'total':\s*'([\d.]+)GB'/);
+          if (um) diskUsedGb = parseFloat(um[1]);
+          if (tm) diskTotalGb = parseFloat(tm[1]);
+        }
 
         setLiveTelemetry({
           cpuPercent: typeof s.cpu === 'number' ? s.cpu : 0,
           cpuCores: Number(h.cpu_cores || 4),
           ramUsedGb: Number(memGb.toFixed(1)),
           ramTotalGb: totalRam,
-          diskUsedGb: 10.0,
-          diskTotalGb: 144,
-          tps: '20.0 TPS',
-          mspt: 'En vivo',
-          worldSize: s.world_size || '3.5GB',
+          diskUsedGb,
+          diskTotalGb,
+          tps: 'Sin medir',
+          mspt: 'Ejecuta spark tps',
+          worldSize: s.world_size || '—',
+          pingMs,
         });
 
         if (Array.isArray(data.logs) && data.logs.length > 0) {
@@ -382,22 +400,18 @@ export default function App() {
 
   const handleModeratePlayer = (player: PlayerItem, action: 'Kick' | 'Ban' | 'OP' | 'Inv') => {
     if (action === 'Kick') {
-      appendLog(`Player ${player.name} was kicked by Administrador`, 'WARN');
+      handleSendCommand(`kick ${player.name} Expulsado desde Crafty Studio OS`);
       setPlayers((prev) => prev.filter((p) => p.id !== player.id));
-      notify(`${player.name} expulsado (Kick)`);
     } else if (action === 'Ban') {
-      appendLog(`Player ${player.name} was banned by Administrador`, 'ERROR');
+      handleSendCommand(`ban ${player.name} Baneado desde Crafty Studio OS`);
       setPlayers((prev) => prev.filter((p) => p.id !== player.id));
-      notify(`${player.name} baneado`);
     } else if (action === 'OP') {
+      handleSendCommand(`${player.isOp ? 'deop' : 'op'} ${player.name}`);
       setPlayers((prev) =>
         prev.map((p) => (p.id === player.id ? { ...p, isOp: !p.isOp } : p)),
       );
-      appendLog(`${player.isOp ? 'De-OP' : 'OP'} aplicado a ${player.name}`);
-      notify(`${player.isOp ? 'OP retirado a' : 'OP otorgado a'} ${player.name}`);
     } else {
-      appendLog(`Inspeccionando inventario de ${player.name} (36 slots)`);
-      notify(`Inventario de ${player.name} abierto en consola`);
+      notify(`Comando /invsee requiere plugin en el servidor`);
     }
   };
 

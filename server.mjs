@@ -167,6 +167,29 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/mods/toggle' && req.method === 'POST') {
+      const { filename } = await readJsonBody(req);
+      if (!filename || typeof filename !== 'string') {
+        sendJson(res, 400, { ok: false, error: 'Missing filename' });
+        return;
+      }
+      const safe = path.basename(filename);
+      const modsDir = `/crafty/servers/${SERVER_ID}/mods`;
+      const isDisabled = safe.endsWith('.disabled');
+      const targetName = isDisabled ? safe.slice(0, -'.disabled'.length) : `${safe}.disabled`;
+      await craftyRequest('POST', `/servers/${SERVER_ID}/files/move`, {
+        file_system_objects: [{ source_path: `${modsDir}/${safe}`, target_path: `${modsDir}/${targetName}` }],
+      });
+      sendJson(res, 200, { ok: true, from: safe, to: targetName, enabled: isDisabled });
+      return;
+    }
+
+    if (url.pathname === '/api/backups' && req.method === 'GET') {
+      const b = await craftyRequest('GET', `/servers/${SERVER_ID}/backups`).catch(() => ({ data: [] }));
+      sendJson(res, 200, { ok: true, backups: Array.isArray(b?.data) ? b.data : [] });
+      return;
+    }
+
     if (url.pathname === '/api/backup' && req.method === 'POST') {
       await craftyRequest('POST', `/servers/${SERVER_ID}/action/backup_server`);
       sendJson(res, 200, { ok: true });

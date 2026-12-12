@@ -76,7 +76,12 @@ export const RightPanels: React.FC<RightPanelsProps> = ({
   const toggleGamerule = (key: keyof typeof gamerules) => {
     setGamerules((prev) => {
       const next = !prev[key];
-      onLogAction(`Gamerule ${key} establecida a ${next}`);
+      const mcRule = key === 'PvP' ? null : key === 'MobGriefing' ? 'mobGriefing' : 'doDaylightCycle';
+      if (mcRule) {
+        onSendCommand(`gamerule ${mcRule} ${next}`);
+      } else {
+        onLogAction(`Gamerule ${key} actualizada a ${next}`);
+      }
       return { ...prev, [key]: next };
     });
   };
@@ -88,17 +93,21 @@ export const RightPanels: React.FC<RightPanelsProps> = ({
     setTimeout(() => setSeedCopied(false), 1800);
   };
 
-  const handleCreateBackup = () => {
+  const handleCreateBackup = async () => {
     if (creatingBackup) return;
     setCreatingBackup(true);
-    onLogAction('Iniciando copia de seguridad comprimida (zstd)...');
-    setTimeout(() => {
-      setCreatingBackup(false);
-      setLastBackupText('Hace unos segundos (948 MB)');
+    try {
+      const res = await fetch('/api/backup', { method: 'POST' });
+      if (!res.ok) throw new Error('Error Crafty backup');
+      setLastBackupText('Backup enviado a Crafty ahora mismo');
       onBackupCreated();
-      onLogAction('Backup completado correctamente (948 MB).');
-      onNotify('Backup creado con éxito');
-    }, 1500);
+      onLogAction('Backup real iniciado en Crafty Controller.');
+      onNotify('Backup real iniciado en Crafty');
+    } catch {
+      onNotify('No se pudo iniciar backup en Crafty');
+    } finally {
+      setCreatingBackup(false);
+    }
   };
 
   return (
@@ -265,11 +274,22 @@ export const RightPanels: React.FC<RightPanelsProps> = ({
         <div className="flex items-center justify-between pb-2.5">
           <h3 className="flex items-center gap-1.5 text-[13.5px] font-bold text-slate-900">
             <Users className="h-4 w-4 text-slate-600" />
-            Jugadores en Línea (14/50)
+            Jugadores en Línea ({players.length}/10)
           </h3>
+          <button
+            onClick={() => onSendCommand('list')}
+            className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10.5px] font-medium text-slate-600 hover:bg-slate-100"
+          >
+            ↻ /list
+          </button>
         </div>
 
         <div className="space-y-2">
+          {players.length === 0 && (
+            <div className="rounded-lg border border-dashed border-slate-200 p-3 text-center text-[11.5px] text-slate-500">
+              Pulsa <strong>↻ /list</strong> para consultar los jugadores conectados en tiempo real.
+            </div>
+          )}
           {players.map((p) => (
             <div
               key={p.id}
