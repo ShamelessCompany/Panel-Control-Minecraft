@@ -57,26 +57,15 @@ export interface InstanceOption {
 
 export const INSTANCES: InstanceOption[] = [
   {
-    id: 'srv-94f2a',
-    label: 'srv-94f2a (Survival Paper)',
-    title: 'Survival Paper 1.21.4',
-    engine: 'PaperMC #184',
-    java: 'Java 21 (Temurin)',
-    world: 'srv-94f2a_world',
-    ip: 'play.obsidian-craft.net:25565',
-    sftp: 'srv-94f2a.crafty.io:2222',
-    ping: 16,
-  },
-  {
-    id: 'srv-270c4',
-    label: 'srv-270c4 (Otherworld Forge)',
-    title: 'Otherworld D&D 1.20.1',
-    engine: 'Forge 47.4.20',
-    java: 'Java 17 (OpenJDK)',
-    world: 'otherworld_main',
-    ip: 'otherworld.obsidian-craft.net:25566',
-    sftp: 'srv-270c4.crafty.io:2222',
-    ping: 24,
+    id: '270c473f',
+    label: '270c473f (Otherworld D&D)',
+    title: 'Otherworld [Dungeons & Dragons]',
+    engine: 'Forge 1.20.1',
+    java: 'Java 17 (OpenJDK ARM64)',
+    world: 'world',
+    ip: '149.130.181.44:25565',
+    sftp: '149.130.181.44:8443',
+    ping: 18,
   },
 ];
 

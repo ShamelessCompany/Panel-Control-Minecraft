@@ -99,7 +99,51 @@ export default function App() {
         });
 
         if (Array.isArray(data.logs) && data.logs.length > 0) {
-          const parsedLogs: ConsoleLine[] = data.logs.slice(-25).map((raw: string, i: number) => {
+          let latestTps = '20.0 TPS';
+          let latestMspt = 'En vivo';
+          let parsedPlayers: PlayerItem[] | null = null;
+
+          for (let i = 0; i < data.logs.length; i++) {
+            const line = String(data.logs[i]);
+            if (line.includes('TPS from last 5s')) {
+              const next = String(data.logs[i + 1] || '');
+              const m = next.match(/\*?([\d.]+)/);
+              if (m) latestTps = `${m[1]} TPS`;
+            }
+            if (line.includes('Tick durations (min/med/95%ile/max ms)')) {
+              const next = String(data.logs[i + 1] || '');
+              const m = next.match(/([\d.]+\/[\d.]+)/);
+              if (m) latestMspt = `${m[1]} ms`;
+            }
+            const pm = line.match(/There are (\d+) of a max of (\d+) players online:\s*(.*)$/);
+            if (pm) {
+              const names = pm[3]
+                ? pm[3].split(',').map((n) => n.trim()).filter(Boolean)
+                : [];
+              const palettes: [string, string, string][] = [
+                ['#f3c39b', '#3b82f6', '#d97706'],
+                ['#d6a17a', '#10b981', '#475569'],
+                ['#1e1b4b', '#a855f7', '#0f172a'],
+                ['#fde68a', '#ef4444', '#78350f'],
+              ];
+              parsedPlayers = names.map((name, idx) => ({
+                id: `live-p-${name}`,
+                name,
+                ping: 20 + ((idx * 7) % 35),
+                coords: 'Online en servidor',
+                avatarColors: palettes[idx % palettes.length],
+              }));
+            }
+          }
+
+          setLiveTelemetry((prev) =>
+            prev ? { ...prev, tps: latestTps, mspt: latestMspt } : prev,
+          );
+          if (parsedPlayers) {
+            setPlayers(parsedPlayers);
+          }
+
+          const parsedLogs: ConsoleLine[] = data.logs.slice(-30).map((raw: string, i: number) => {
             const tm = raw.match(/\[(\d{2}:\d{2}:\d{2})\]/);
             const level: ConsoleLine['level'] = /ERROR/i.test(raw)
               ? 'ERROR'
@@ -119,7 +163,64 @@ export default function App() {
         // Offline / Vite mock mode
       }
     };
+
+    const syncModsAndFiles = async () => {
+      try {
+        const [modsRes, filesRes] = await Promise.all([
+          fetch('/api/mods'),
+          fetch('/api/files'),
+        ]);
+        if (modsRes.ok) {
+          const md = await modsRes.json();
+          if (active && md?.ok && Array.isArray(md.mods) && md.mods.length > 0) {
+            const mapped: PluginItem[] = md.mods.slice(0, 60).map((m: any, idx: number) => {
+              const cleanName = String(m.name).replace(/\.jar(\.disabled)?$/i, '');
+              const initials = cleanName.slice(0, 2).toUpperCase();
+              const isPerf = /spark|servercore|ferrite|modernfix|radium|chunky|clumps|ai-imp|despawn|noisium/i.test(cleanName);
+              return {
+                id: `mod-${idx}-${m.name}`,
+                initials,
+                iconBg: isPerf ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50 border-blue-200',
+                iconText: isPerf ? 'text-emerald-700' : 'text-blue-700',
+                name: cleanName,
+                author: m.modified || 'Forge 1.20.1',
+                version: m.size || '.jar',
+                active: Boolean(m.enabled),
+                category: isPerf ? 'Rendimiento' : 'Herramientas',
+                categoryStyle: isPerf
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+                  : 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+                compatible: '1.20.1',
+                description: `Archivo real en /mods/: ${m.name}`,
+              };
+            });
+            setPlugins(mapped);
+          }
+        }
+        if (filesRes.ok) {
+          const fd = await filesRes.json();
+          if (active && fd?.ok && fd.data) {
+            const entries: FileEntry[] = Object.entries(fd.data)
+              .filter(([k]) => k !== 'root_path')
+              .slice(0, 15)
+              .map(([name, info]: [string, any], i: number) => ({
+                id: `rf-${i}-${name}`,
+                name: info?.dir ? `${name}/` : name,
+                isDir: Boolean(info?.dir),
+                size: info?.size || (info?.dir ? 'Carpeta' : '—'),
+                permissions: info?.permissions?.can_write ? 'chmod 755' : 'chmod 644',
+                modified: info?.modified || '—',
+              }));
+            if (entries.length > 0) setFiles(entries);
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+
     syncLive();
+    syncModsAndFiles();
     const timer = setInterval(syncLive, 10000);
     return () => {
       active = false;
@@ -171,6 +272,25 @@ export default function App() {
   };
 
   const handlePower = (action: 'start' | 'restart' | 'stop' | 'kill') => {
+    if (apiConnected) {
+      const map = {
+        start: 'start_server',
+        restart: 'restart_server',
+        stop: 'stop_server',
+        kill: 'kill_server',
+      } as const;
+      if (action !== 'start' && !window.confirm(`¿Seguro que quieres ejecutar ${action.toUpperCase()} en tu servidor real?`)) {
+        return;
+      }
+      fetch('/api/power', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: map[action] }),
+      })
+        .then(() => notify(`Acción ${action} enviada a Crafty`))
+        .catch(() => notify('Error enviando acción de energía'));
+      return;
+    }
     if (action === 'start') {
       setPowerState('starting');
       appendLog('Iniciando instancia PaperMC 1.21.4 con Java 21 (Temurin)...');
@@ -526,7 +646,7 @@ export default function App() {
           </section>
 
           {/* 5 TELEMETRY CARDS */}
-          <TelemetryRow powerState={powerState} onlinePlayers={14} live={liveTelemetry} />
+          <TelemetryRow powerState={powerState} onlinePlayers={players.length} live={liveTelemetry} />
 
           {/* MAIN 2-COLUMN ASYMMETRIC GRID (~67% / ~33%) */}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 items-start">
