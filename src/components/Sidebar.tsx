@@ -72,7 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       items: [
         { id: 'files', label: 'Administrador de Archivos', icon: FolderOpen },
         { id: 'mods', label: 'Mods & Plugins', icon: Puzzle, badge: String(pluginCount) },
-        { id: 'players', label: 'Jugadores en Línea', icon: Users, badge: `${onlinePlayersCount}/50` },
+        { id: 'players', label: 'Jugadores en Línea', icon: Users, badge: `${onlinePlayersCount}/10` },
         { id: 'backups', label: 'Copias de Seguridad / Backups', icon: Archive, badge: String(backupCount) },
         { id: 'schedules', label: 'Tareas Programadas', icon: Clock },
         { id: 'database', label: 'Base de Datos / MySQL', icon: Database },
