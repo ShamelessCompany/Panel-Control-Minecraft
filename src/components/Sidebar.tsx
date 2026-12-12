@@ -73,6 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'files', label: 'Administrador de Archivos', icon: FolderOpen },
         { id: 'mods', label: 'Mods & Plugins', icon: Puzzle, badge: String(pluginCount) },
         { id: 'players', label: 'Jugadores en Línea', icon: Users, badge: `${onlinePlayersCount}/10` },
+        { id: 'chunky', label: 'Chunky Pregen', icon: Globe, tag: 'mapa' },
         { id: 'backups', label: 'Copias de Seguridad / Backups', icon: Archive, badge: String(backupCount) },
         { id: 'schedules', label: 'Tareas Programadas', icon: Clock },
         { id: 'database', label: 'Base de Datos / MySQL', icon: Database },

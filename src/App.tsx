@@ -21,6 +21,7 @@ import { TelemetryRow, LiveTelemetry } from './components/TelemetryRow';
 import { ModsPanel } from './components/ModsPanel';
 import { FileExplorer } from './components/FileExplorer';
 import { RightPanels } from './components/RightPanels';
+import { ChunkyPanel } from './components/ChunkyPanel';
 import {
   ConsoleLine,
   FileEntry,
@@ -719,6 +720,14 @@ export default function App() {
                 />
               </div>
             </div>
+          )}
+
+          {activeNav === 'chunky' && (
+            <ChunkyPanel
+              logs={logs}
+              onSendCommand={handleSendCommand}
+              onNotify={notify}
+            />
           )}
 
           {activeNav === 'mods' && (

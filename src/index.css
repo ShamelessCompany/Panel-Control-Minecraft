@@ -8,9 +8,55 @@
 @layer base {
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #0b1120;
+    color: #e2e8f0;
   }
+}
+
+/* Comfortable Dark Mode SaaS overrides (no blinding white!) */
+.bg-\[\#F8FAFC\],
+.bg-slate-50,
+.bg-slate-50\/80,
+.bg-slate-50\/70,
+.bg-slate-50\/60 {
+  background-color: #0b1120 !important;
+}
+
+.bg-white,
+.bg-white\/95 {
+  background-color: #111827 !important;
+  color: #e2e8f0 !important;
+}
+
+.bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+.border-slate-200,
+.border-slate-200\/80,
+.border-slate-100,
+.divide-slate-100 > :not(:last-child) {
+  border-color: rgba(51, 65, 85, 0.7) !important;
+}
+
+.text-slate-900,
+.text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+.text-slate-700,
+.text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+.text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+.hover\:bg-slate-50:hover,
+.hover\:bg-slate-50\/80:hover,
+.hover\:bg-slate-100:hover {
+  background-color: #1e293b !important;
 }
 
 /* Clean custom scrollbars */
@@ -22,9 +68,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(148, 163, 184, 0.48);
 }
