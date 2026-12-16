@@ -160,6 +160,75 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/players' && req.method === 'GET') {
+      const [ucRes, opsRes] = await Promise.all([
+        craftyRequest('POST', `/servers/${SERVER_ID}/files`, { path: `/crafty/servers/${SERVER_ID}/usercache.json` }).catch(() => null),
+        craftyRequest('POST', `/servers/${SERVER_ID}/files`, { path: `/crafty/servers/${SERVER_ID}/ops.json` }).catch(() => null),
+      ]);
+      let users = [];
+      let ops = [];
+      try { users = JSON.parse(ucRes?.data?.content || '[]'); } catch {}
+      try { ops = JSON.parse(opsRes?.data?.content || '[]'); } catch {}
+      const opUuids = new Set(ops.map((o) => String(o.uuid || '').toLowerCase()));
+      const seen = new Set();
+      const players = [];
+      for (const u of users) {
+        if (!u?.uuid || !u?.name || seen.has(u.uuid)) continue;
+        seen.add(u.uuid);
+        players.push({
+          uuid: u.uuid,
+          name: u.name,
+          isOp: opUuids.has(String(u.uuid).toLowerCase()),
+          expiresOn: u.expiresOn || '',
+        });
+      }
+      sendJson(res, 200, { ok: true, players });
+      return;
+    }
+
+    if (url.pathname === '/api/player-details' && req.method === 'GET') {
+      const uuid = url.searchParams.get('uuid') || '';
+      if (!/^[a-f0-9-]{32,36}$/i.test(uuid)) {
+        sendJson(res, 400, { ok: false, error: 'Invalid UUID' });
+        return;
+      }
+      const stRes = await craftyRequest('POST', `/servers/${SERVER_ID}/files`, {
+        path: `/crafty/servers/${SERVER_ID}/world/stats/${uuid}.json`,
+      }).catch(() => null);
+      let raw = {};
+      try { raw = JSON.parse(stRes?.data?.content || '{}'); } catch {}
+      const stats = raw.stats || {};
+      const custom = stats['minecraft:custom'] || {};
+      const mined = stats['minecraft:mined'] || {};
+      const crafted = stats['minecraft:crafted'] || {};
+      const used = stats['minecraft:used'] || {};
+      const killed = stats['minecraft:killed'] || {};
+
+      const topN = (obj, n = 10) =>
+        Object.entries(obj)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .slice(0, n)
+          .map(([id, count]) => ({ id, count: Number(count) }));
+
+      const playTicks = Number(custom['minecraft:play_time'] || 0);
+      sendJson(res, 200, {
+        ok: true,
+        summary: {
+          playHours: Number((playTicks / 72000).toFixed(1)),
+          deaths: Number(custom['minecraft:deaths'] || 0),
+          mobKills: Number(custom['minecraft:mob_kills'] || 0),
+          playerKills: Number(custom['minecraft:player_kills'] || 0),
+          walkKm: Number((Number(custom['minecraft:walk_one_cm'] || 0) / 100000).toFixed(1)),
+          jumps: Number(custom['minecraft:jump'] || 0),
+        },
+        topMined: topN(mined, 10),
+        topCrafted: topN(crafted, 10),
+        topUsed: topN(used, 10),
+        topKilled: topN(killed, 10),
+      });
+      return;
+    }
+
     if (url.pathname === '/api/files' && req.method === 'GET') {
       const folder = url.searchParams.get('path') || `/crafty/servers/${SERVER_ID}`;
       const files = await craftyRequest('POST', `/servers/${SERVER_ID}/files`, { path: folder });

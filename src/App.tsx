@@ -22,6 +22,7 @@ import { ModsPanel } from './components/ModsPanel';
 import { FileExplorer } from './components/FileExplorer';
 import { RightPanels } from './components/RightPanels';
 import { ChunkyPanel } from './components/ChunkyPanel';
+import { PlayersInspector } from './components/PlayersInspector';
 import {
   ConsoleLine,
   FileEntry,
@@ -412,7 +413,8 @@ export default function App() {
         prev.map((p) => (p.id === player.id ? { ...p, isOp: !p.isOp } : p)),
       );
     } else {
-      notify(`Comando /invsee requiere plugin en el servidor`);
+      setActiveNav('players');
+      notify(`Abriendo inspector de ${player.name} (en juego: /invsee ${player.name})`);
     }
   };
 
@@ -753,7 +755,15 @@ export default function App() {
             />
           )}
 
-          {(activeNav === 'console' || activeNav === 'audit' || activeNav === 'players' || activeNav === 'permissions' || activeNav === 'backups' || activeNav === 'schedules') && (
+          {activeNav === 'players' && (
+            <PlayersInspector
+              onlineNames={players.map((p) => p.name)}
+              onSendCommand={handleSendCommand}
+              onNotify={notify}
+            />
+          )}
+
+          {(activeNav === 'console' || activeNav === 'audit' || activeNav === 'permissions' || activeNav === 'backups' || activeNav === 'schedules') && (
             <div className="max-w-4xl">
               <RightPanels
                 logs={logs}
