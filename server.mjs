@@ -229,6 +229,86 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (url.pathname === '/api/player-inventory' && req.method === 'GET') {
+      const name = (url.searchParams.get('name') || '').trim();
+      if (!/^[a-zA-Z0-9_]{1,16}$/.test(name)) {
+        sendJson(res, 400, { ok: false, error: 'Invalid player name' });
+        return;
+      }
+      await craftyRequest('POST', `/servers/${SERVER_ID}/stdin`, `data get entity ${name} Inventory`, 'text/plain');
+      await new Promise((r) => setTimeout(r, 450));
+      await craftyRequest('POST', `/servers/${SERVER_ID}/stdin`, `data get entity ${name} EnderItems`, 'text/plain');
+      await new Promise((r) => setTimeout(r, 550));
+
+      const logsRes = await craftyRequest('GET', `/servers/${SERVER_ID}/logs?raw=true&colors=false`);
+      const lines = Array.isArray(logsRes?.data) ? logsRes.data.slice(-40) : [];
+
+      const parseSnbtItems = (arrStr) => {
+        const items = [];
+        let depth = 0, start = -1, inStr = false, esc = false;
+        for (let i = 0; i < arrStr.length; i++) {
+          const ch = arrStr[i];
+          if (esc) { esc = false; continue; }
+          if (ch === '\\') { esc = true; continue; }
+          if (ch === '"') { inStr = !inStr; continue; }
+          if (inStr) continue;
+          if (ch === '{') {
+            if (depth === 0) start = i;
+            depth++;
+          } else if (ch === '}') {
+            depth--;
+            if (depth === 0 && start !== -1) {
+              const obj = arrStr.slice(start, i + 1);
+              const slotM = obj.match(/\bSlot:\s*(-?\d+)b?/);
+              const idM = obj.match(/\bid:\s*"([^"]+)"/);
+              const cntM = obj.match(/\bCount:\s*(\d+)b?/);
+              if (slotM && idM) {
+                items.push({
+                  slot: Number(slotM[1]),
+                  id: idM[1],
+                  count: cntM ? Number(cntM[1]) : 1,
+                });
+              }
+              start = -1;
+            }
+          }
+        }
+        return items;
+      };
+
+      const dataLines = lines
+        .map((l) => String(l))
+        .filter((l) => l.includes(`${name} has the following entity data:`));
+
+      const notFound = lines.some((l) => String(l).includes('No entity was found'));
+
+      if (dataLines.length === 0) {
+        sendJson(res, 200, {
+          ok: true,
+          online: false,
+          inventory: [],
+          enderItems: [],
+          message: notFound
+            ? `${name} está desconectado. Para ver su inventario aquí debe estar conectado (o usa /invsee ${name} dentro del juego).`
+            : `No se recibió respuesta aún para ${name}. Pulsa Actualizar de nuevo.`,
+        });
+        return;
+      }
+
+      const invLine = dataLines.length >= 2 ? dataLines[dataLines.length - 2] : dataLines[dataLines.length - 1];
+      const enderLine = dataLines.length >= 2 ? dataLines[dataLines.length - 1] : '';
+      const invArr = invLine.slice(invLine.indexOf('['));
+      const enderArr = enderLine.includes('[') ? enderLine.slice(enderLine.indexOf('[')) : '[]';
+
+      sendJson(res, 200, {
+        ok: true,
+        online: true,
+        inventory: parseSnbtItems(invArr),
+        enderItems: parseSnbtItems(enderArr),
+      });
+      return;
+    }
+
     if (url.pathname === '/api/files' && req.method === 'GET') {
       const folder = url.searchParams.get('path') || `/crafty/servers/${SERVER_ID}`;
       const files = await craftyRequest('POST', `/servers/${SERVER_ID}/files`, { path: folder });
