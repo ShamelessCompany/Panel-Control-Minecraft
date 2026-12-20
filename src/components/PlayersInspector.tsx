@@ -85,6 +85,7 @@ export const PlayersInspector: React.FC<PlayersInspectorProps> = ({
 
   const [invData, setInvData] = useState<{
     online: boolean;
+    xpLevel: number | null;
     inventory: InvItem[];
     enderItems: InvItem[];
     message?: string;
@@ -117,6 +118,7 @@ export const PlayersInspector: React.FC<PlayersInspectorProps> = ({
       if (data?.ok) {
         setInvData({
           online: Boolean(data.online),
+          xpLevel: typeof data.xpLevel === 'number' ? data.xpLevel : null,
           inventory: Array.isArray(data.inventory) ? data.inventory : [],
           enderItems: Array.isArray(data.enderItems) ? data.enderItems : [],
           message: data.message,
@@ -254,6 +256,11 @@ export const PlayersInspector: React.FC<PlayersInspectorProps> = ({
                 <h4 className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                   <Package className="h-4 w-4 text-blue-600" />
                   Inventario en Tiempo Real ({invData?.inventory.length ?? 0} ítems)
+                  {invData?.xpLevel !== null && invData?.xpLevel !== undefined && (
+                    <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold text-emerald-800">
+                      Nivel {invData.xpLevel}
+                    </span>
+                  )}
                 </h4>
                 <span className="text-[11px] font-mono text-slate-500">
                   En juego: <code>/invsee {selected.name}</code>

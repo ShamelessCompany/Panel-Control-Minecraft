@@ -59,36 +59,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }[];
   }[] = [
     {
-      label: 'PANEL PRINCIPAL',
+      label: 'PRINCIPAL',
       items: [
         { id: 'dashboard', label: 'Panel de Control', icon: LayoutDashboard },
+        { id: 'players', label: 'Jugadores e Inventarios', icon: Users, badge: `${onlinePlayersCount}/10` },
+        { id: 'give', label: 'Dar Ítems y XP', icon: Sliders, tag: 'fácil' },
         { id: 'console', label: 'Consola en Vivo', icon: Terminal, dot: true },
-        { id: 'metrics', label: 'Rendimiento y Métricas', icon: Activity, tag: 'nuevo' },
-        { id: 'history', label: 'Estadísticas Históricas', icon: BarChart3 },
       ],
     },
     {
-      label: 'ADMINISTRACIÓN',
+      label: 'HERRAMIENTAS DEL SERVIDOR',
       items: [
-        { id: 'files', label: 'Administrador de Archivos', icon: FolderOpen },
-        { id: 'mods', label: 'Mods & Plugins', icon: Puzzle, badge: String(pluginCount) },
-        { id: 'players', label: 'Jugadores en Línea', icon: Users, badge: `${onlinePlayersCount}/10` },
-        { id: 'chunky', label: 'Chunky Pregen', icon: Globe, tag: 'mapa' },
-        { id: 'backups', label: 'Copias de Seguridad / Backups', icon: Archive, badge: String(backupCount) },
-        { id: 'schedules', label: 'Tareas Programadas', icon: Clock },
-        { id: 'database', label: 'Base de Datos / MySQL', icon: Database },
-        { id: 'network', label: 'Red & Puertos', icon: Network },
-      ],
-    },
-    {
-      label: 'SERVIDOR & CONFIGURACIÓN',
-      items: [
-        { id: 'properties', label: 'Configuración (.properties)', icon: FileCog },
-        { id: 'engine', label: 'Configuración del Motor (Paper/Spigot)', icon: Sliders },
-        { id: 'worlds', label: 'Editor de Mundos / Dimensiones', icon: Globe },
-        { id: 'sftp', label: 'Acceso SFTP / SSH', icon: KeyRound },
-        { id: 'permissions', label: 'Permisos y Roles (LuckPerms)', icon: ShieldCheck },
-        { id: 'audit', label: 'Auditoría & Logs', icon: ScrollText },
+        { id: 'chunky', label: 'Chunky (Mapa)', icon: Globe },
+        { id: 'mods', label: 'Mods Instalados', icon: Puzzle, badge: String(pluginCount) },
+        { id: 'files', label: 'Archivos', icon: FolderOpen },
+        { id: 'backups', label: 'Backups', icon: Archive, badge: String(backupCount) },
       ],
     },
   ];

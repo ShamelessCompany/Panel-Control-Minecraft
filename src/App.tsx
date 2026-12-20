@@ -23,6 +23,7 @@ import { FileExplorer } from './components/FileExplorer';
 import { RightPanels } from './components/RightPanels';
 import { ChunkyPanel } from './components/ChunkyPanel';
 import { PlayersInspector } from './components/PlayersInspector';
+import { GiveItemsPanel } from './components/GiveItemsPanel';
 import {
   ConsoleLine,
   FileEntry,
@@ -763,7 +764,14 @@ export default function App() {
             />
           )}
 
-          {(activeNav === 'console' || activeNav === 'audit' || activeNav === 'permissions' || activeNav === 'backups' || activeNav === 'schedules') && (
+          {activeNav === 'give' && (
+            <GiveItemsPanel
+              onSendCommand={handleSendCommand}
+              onNotify={notify}
+            />
+          )}
+
+          {(activeNav === 'console' || activeNav === 'backups') && (
             <div className="max-w-4xl">
               <RightPanels
                 logs={logs}

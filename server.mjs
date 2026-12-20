@@ -235,13 +235,32 @@ const server = http.createServer(async (req, res) => {
         sendJson(res, 400, { ok: false, error: 'Invalid player name' });
         return;
       }
-      await craftyRequest('POST', `/servers/${SERVER_ID}/stdin`, `data get entity ${name} Inventory`, 'text/plain');
-      await new Promise((r) => setTimeout(r, 450));
-      await craftyRequest('POST', `/servers/${SERVER_ID}/stdin`, `data get entity ${name} EnderItems`, 'text/plain');
-      await new Promise((r) => setTimeout(r, 550));
 
-      const logsRes = await craftyRequest('GET', `/servers/${SERVER_ID}/logs?raw=true&colors=false`);
-      const lines = Array.isArray(logsRes?.data) ? logsRes.data.slice(-40) : [];
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const readLogs = async () => {
+        const logsRes = await craftyRequest('GET', `/servers/${SERVER_ID}/logs?raw=true&colors=false`);
+        return Array.isArray(logsRes?.data) ? logsRes.data.slice(-120).map(String) : [];
+      };
+
+      const beforeCount = (await readLogs()).length;
+
+      const runDataGet = async (pathExpr) => {
+        const preLines = await readLogs();
+        const marker = preLines.length > 0 ? preLines[preLines.length - 1] : '';
+        await craftyRequest('POST', `/servers/${SERVER_ID}/stdin`, `data get entity ${name} ${pathExpr}`, 'text/plain');
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await sleep(350);
+          const nowLines = await readLogs();
+          const markerIdx = marker ? nowLines.lastIndexOf(marker) : -1;
+          const fresh = markerIdx >= 0 ? nowLines.slice(markerIdx + 1) : nowLines.slice(-20);
+          if (fresh.some((l) => l.includes('No entity was found'))) {
+            return { offline: true, line: '' };
+          }
+          const hit = fresh.reverse().find((l) => l.includes(`${name} has the following entity data:`));
+          if (hit) return { offline: false, line: hit };
+        }
+        return { offline: false, line: '' };
+      };
 
       const parseSnbtItems = (arrStr) => {
         const items = [];
@@ -276,35 +295,35 @@ const server = http.createServer(async (req, res) => {
         return items;
       };
 
-      const dataLines = lines
-        .map((l) => String(l))
-        .filter((l) => l.includes(`${name} has the following entity data:`));
-
-      const notFound = lines.some((l) => String(l).includes('No entity was found'));
-
-      if (dataLines.length === 0) {
+      const invRes = await runDataGet('Inventory');
+      if (invRes.offline) {
         sendJson(res, 200, {
           ok: true,
           online: false,
+          xpLevel: null,
           inventory: [],
           enderItems: [],
-          message: notFound
-            ? `${name} está desconectado. Para ver su inventario aquí debe estar conectado (o usa /invsee ${name} dentro del juego).`
-            : `No se recibió respuesta aún para ${name}. Pulsa Actualizar de nuevo.`,
+          message: `${name} está desconectado ahora mismo. Cuando entre al servidor podrás leer su inventario en vivo aquí (o usar /invsee ${name} dentro del juego).`,
         });
         return;
       }
 
-      const invLine = dataLines.length >= 2 ? dataLines[dataLines.length - 2] : dataLines[dataLines.length - 1];
-      const enderLine = dataLines.length >= 2 ? dataLines[dataLines.length - 1] : '';
-      const invArr = invLine.slice(invLine.indexOf('['));
-      const enderArr = enderLine.includes('[') ? enderLine.slice(enderLine.indexOf('[')) : '[]';
+      const [enderRes, xpRes] = await Promise.all([
+        runDataGet('EnderItems'),
+        runDataGet('XpLevel'),
+      ]);
+
+      const invArr = invRes.line && invRes.line.includes('[') ? invRes.line.slice(invRes.line.indexOf('[')) : '[]';
+      const enderArr = enderRes.line && enderRes.line.includes('[') ? enderRes.line.slice(enderRes.line.indexOf('[')) : '[]';
+      const xpM = xpRes.line ? xpRes.line.match(/entity data:\s*(\d+)/) : null;
 
       sendJson(res, 200, {
         ok: true,
-        online: true,
+        online: Boolean(invRes.line || enderRes.line || xpM),
+        xpLevel: xpM ? Number(xpM[1]) : null,
         inventory: parseSnbtItems(invArr),
         enderItems: parseSnbtItems(enderArr),
+        message: !invRes.line && beforeCount >= 0 ? `No se recibió respuesta aún para ${name}. Pulsa Leer Inventario de nuevo.` : undefined,
       });
       return;
     }
